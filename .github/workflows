@@ -1,0 +1,34 @@
+ name: Build APK
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak BedrockLauncher.zip
+        run: |
+          unzip -q BedrockLauncher.zip -d _src
+          SETTINGS=$(find _src -name settings.gradle.kts | head -n1)
+          echo "PROJ=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.7
+
+      - name: Build debug APK
+        working-directory: ${{ env.PROJ }}
+        run: gradle assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BedrockLauncher-debug
+          path: ${{ env.PROJ }}/app/build/outputs/apk/debug/*.apk
